@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>LANES ride</title>
+<meta name="description" content="A ride on LANES.">
+<!--
+  LANES ride card. Opened from the QR code on the bike's Share screen.
+  Everything shown comes from the link after the # (it never reaches a
+  server); this page stores nothing. Design: Share.dc.html on the LANES
+  Design canvas. Fonts: Space Grotesk and Inter (SIL OFL 1.1, see fonts/).
+-->
+<style>
+@font-face{font-family:'Space Grotesk';font-weight:700;src:url(fonts/space_grotesk_bold.ttf)}
+@font-face{font-family:Inter;font-weight:400;src:url(fonts/inter_regular.ttf)}
+@font-face{font-family:Inter;font-weight:600;src:url(fonts/inter_semibold.ttf)}
+@font-face{font-family:Inter;font-weight:700;src:url(fonts/inter_bold.ttf)}
+:root{--night:#070A14;--surface:#0F1428;--line:#2A3462;--text:#E8ECF8;--muted:#9FB0E0;--soft:#C9D3F0;
+  --blue:#4DA3FF;--green:#7CF0B8;--orange:#FF8A3D}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--night);color:var(--text);font-family:Inter,system-ui,sans-serif}
+main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px 16px}
+.card{width:100%;max-width:640px;border-radius:28px;background:var(--surface);border:1px solid var(--line);
+  padding:clamp(24px,7vw,44px);display:flex;flex-direction:column;gap:22px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.word{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;letter-spacing:5px;color:#fff}
+.date{font-size:18px;color:var(--muted)}
+.who{display:flex;flex-direction:column;gap:6px}
+.who span:first-child{font-size:20px;color:var(--soft)}
+.score{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(64px,22vw,104px);line-height:1;color:#fff}
+.best{align-self:flex-start;font-size:16px;font-weight:700;letter-spacing:2px;color:var(--night);background:var(--green);border-radius:999px;padding:6px 14px}
+.bar{display:flex;gap:8px;height:12px}
+.bar span{border-radius:6px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.stats div{display:flex;flex-direction:column;gap:2px}
+.stats b{font-size:15px;font-weight:600;letter-spacing:2px;color:var(--muted)}
+.stats span{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(22px,6.4vw,34px);color:#fff;white-space:nowrap}
+.dare{font-size:18px;color:var(--soft)}
+button{font:700 22px 'Space Grotesk',sans-serif;min-height:64px;padding:0 36px;border-radius:999px;border:0;background:#fff;color:var(--night);cursor:pointer}
+button:active{background:#D7DCEB}
+.note{font-size:16px;color:var(--muted);text-align:center;max-width:480px;margin:0}
+.empty{font-size:20px;color:var(--soft);text-align:center}
+</style>
+</head>
+<body>
+<main id="main"><p class="empty">This is a LANES ride card. Open it from the QR code on the bike.</p></main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.hash.slice(1));
+  if (!q.get('s')) return;
+  function txt(k, d) { return q.get(k) || d || ''; }
+  function num(k) { var n = parseInt(q.get(k) || '0', 10); return isNaN(n) ? 0 : n; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var fmt = new Intl.NumberFormat('en-US');
+  var t = txt('t');
+  var date = '';
+  if (/^\d{8}$/.test(t)) {
+    var d = new Date(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8));
+    date = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+  var playlist = txt('p', 'a LANES ride'), level = txt('d');
+  var name = txt('n', 'Someone');
+  document.title = name + ' scored ' + fmt.format(num('s')) + ' on ' + playlist;
+
+  var card = el('div', 'card');
+  var top = el('div', 'top'); top.append(el('span', 'word', 'LANES'), el('span', 'date', date)); card.append(top);
+  var who = el('div', 'who');
+  who.append(el('span', null, name + ' rode ' + playlist + ' · ' + num('m') + ' min'), el('span', 'score', fmt.format(num('s'))));
+  card.append(who);
+  if (q.get('b') === '1') card.append(el('span', 'best', 'NEW PERSONAL BEST'));
+  var bar = el('div', 'bar');
+  [['pp', 'var(--blue)'], ['fp', 'var(--green)'], ['sp', 'var(--orange)']].forEach(function (p) {
+    if (num(p[0]) > 0) { var s = el('span'); s.style.flexGrow = num(p[0]); s.style.background = p[1]; bar.append(s); }
+  });
+  if (!bar.children.length) { var s = el('span'); s.style.flexGrow = 1; s.style.background = '#1B2347'; bar.append(s); }
+  card.append(bar);
+  var stats = el('div', 'stats');
+  [['CADENCE', num('c') + ' rpm'], ['OUTPUT', num('w') + ' W'], ['WORK', num('k') + ' kJ']].forEach(function (s) {
+    var d = el('div'); d.append(el('b', null, s[0]), el('span', null, s[1])); stats.append(d);
+  });
+  card.append(stats);
+  card.append(el('span', 'dare', 'Think you can beat it? Ride ' + playlist + (level ? ' on ' + level : '') + '.'));
+
+  var main = document.getElementById('main');
+  main.textContent = '';
+  main.append(card);
+  var btn = el('button', null, 'Send to friends');
+  btn.addEventListener('click', function () {
+    var data = { title: 'LANES ride', text: document.title, url: location.href };
+    if (navigator.share) navigator.share(data).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(function () { btn.textContent = 'Link copied'; });
+  });
+  main.append(btn);
+  main.append(el('p', 'note', 'Friends who ride Lanes can race your score on the same level.'));
+})();
+</script>
+</body>
+</html>
