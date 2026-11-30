@@ -77,7 +77,7 @@ button:active{background:#D7DCEB}
   if (!bar.children.length) { var s = el('span'); s.style.flexGrow = 1; s.style.background = '#1B2347'; bar.append(s); }
   card.append(bar);
   var stats = el('div', 'stats');
-  [['CADENCE', num('c') + ' rpm'], ['OUTPUT', num('w') + ' W'], ['WORK', num('k') + ' kJ']].forEach(function (s) {
+  [['CADENCE', q.get('c') ? num('c') + ' rpm' : '—'], ['OUTPUT', q.get('w') ? num('w') + ' W' : '—'], ['WORK', num('k') + ' kJ']].forEach(function (s) {
     var d = el('div'); d.append(el('b', null, s[0]), el('span', null, s[1])); stats.append(d);
   });
   card.append(stats);
