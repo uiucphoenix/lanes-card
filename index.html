@@ -6,94 +6,292 @@
 <meta name="robots" content="noindex">
 <title>LANES ride</title>
 <meta name="description" content="A ride on LANES.">
+<meta property="og:title" content="A LANES ride">
+<meta property="og:description" content="Open to see the ride card.">
+<meta property="og:image" content="https://uiucphoenix.github.io/lanes-card/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <!--
   LANES ride card. Opened from the QR code on the bike's Share screen.
   Everything shown comes from the link after the # (it never reaches a
-  server); this page stores nothing. Design: Share.dc.html on the LANES
-  Design canvas. Fonts: Space Grotesk and Inter (SIL OFL 1.1, see fonts/).
+  server); this page stores nothing. The card is drawn as a picture
+  (1080x1350) so "Send to friends" can send the picture itself, with the
+  link. Fonts: Space Grotesk and Inter (SIL OFL 1.1, see fonts/).
 -->
 <style>
 @font-face{font-family:'Space Grotesk';font-weight:700;src:url(fonts/space_grotesk_bold.ttf)}
 @font-face{font-family:Inter;font-weight:400;src:url(fonts/inter_regular.ttf)}
 @font-face{font-family:Inter;font-weight:600;src:url(fonts/inter_semibold.ttf)}
 @font-face{font-family:Inter;font-weight:700;src:url(fonts/inter_bold.ttf)}
-:root{--night:#070A14;--surface:#0F1428;--line:#2A3462;--text:#E8ECF8;--muted:#9FB0E0;--soft:#C9D3F0;
-  --blue:#4DA3FF;--green:#7CF0B8;--orange:#FF8A3D}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--night);color:var(--text);font-family:Inter,system-ui,sans-serif}
-main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px 16px}
-.card{width:100%;max-width:640px;border-radius:28px;background:var(--surface);border:1px solid var(--line);
-  padding:clamp(24px,7vw,44px);display:flex;flex-direction:column;gap:22px}
-.top{display:flex;justify-content:space-between;align-items:center}
-.word{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;letter-spacing:5px;color:#fff}
-.date{font-size:18px;color:var(--muted)}
-.who{display:flex;flex-direction:column;gap:6px}
-.who span:first-child{font-size:20px;color:var(--soft)}
-.score{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(64px,22vw,104px);line-height:1;color:#fff}
-.best{align-self:flex-start;font-size:16px;font-weight:700;letter-spacing:2px;color:var(--night);background:var(--green);border-radius:999px;padding:6px 14px}
-.bar{display:flex;gap:8px;height:12px}
-.bar span{border-radius:6px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.stats div{display:flex;flex-direction:column;gap:2px}
-.stats b{font-size:15px;font-weight:600;letter-spacing:2px;color:var(--muted)}
-.stats span{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(22px,6.4vw,34px);color:#fff;white-space:nowrap}
-.dare{font-size:18px;color:var(--soft)}
-button{font:700 22px 'Space Grotesk',sans-serif;min-height:64px;padding:0 36px;border-radius:999px;border:0;background:#fff;color:var(--night);cursor:pointer}
-button:active{background:#D7DCEB}
-.note{font-size:16px;color:var(--muted);text-align:center;max-width:480px;margin:0}
-.empty{font-size:20px;color:var(--soft);text-align:center}
+html,body{margin:0;background:#070A14;color:#E8ECF8;font-family:Inter,system-ui,sans-serif}
+main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:20px 16px 28px}
+#card{width:100%;max-width:540px;aspect-ratio:1080/1350;border-radius:24px;display:block;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+button,a.btn{font:700 20px 'Space Grotesk',sans-serif;min-height:60px;padding:0 30px;border-radius:999px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.primary{background:#fff;color:#070A14}
+.primary:active{background:#D7DCEB}
+.secondary{background:transparent;color:#E8ECF8;box-shadow:inset 0 0 0 2px #3B4A8C}
+.note{font-size:15px;color:#9FB0E0;text-align:center;max-width:460px;margin:0}
+.empty{font-size:20px;color:#C9D3F0;text-align:center}
 </style>
 </head>
 <body>
 <main id="main"><p class="empty">This is a LANES ride card. Open it from the QR code on the bike.</p></main>
 <script>
 (function () {
+  var W = 1080, H = 1350;
   var q = new URLSearchParams(location.hash.slice(1));
-  if (!q.get('s')) return;
+  // Without a ride (og.png is made with #og): the picture alone.
+  var ogMode = location.hash === '#og';
+  if (!q.get('s') && !ogMode) return;
   function txt(k, d) { return q.get(k) || d || ''; }
-  function num(k) { var n = parseInt(q.get(k) || '0', 10); return isNaN(n) ? 0 : n; }
-  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function num(k) { var n = parseFloat(q.get(k) || '0'); return isNaN(n) ? 0 : n; }
+  function has(k) { return q.get(k) != null && q.get(k) !== ''; }
   var fmt = new Intl.NumberFormat('en-US');
-  var t = txt('t');
-  var date = '';
-  if (/^\d{8}$/.test(t)) {
-    var d = new Date(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8));
-    date = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-  }
-  var playlist = txt('p', 'a LANES ride'), level = txt('d');
-  var name = txt('n', 'Someone');
-  document.title = name + ' scored ' + fmt.format(num('s')) + ' on ' + playlist;
 
-  var card = el('div', 'card');
-  var top = el('div', 'top'); top.append(el('span', 'word', 'LANES'), el('span', 'date', date)); card.append(top);
-  var who = el('div', 'who');
-  who.append(el('span', null, name + ' rode ' + playlist + ' · ' + num('m') + ' min'), el('span', 'score', fmt.format(num('s'))));
-  card.append(who);
-  if (q.get('b') === '1') card.append(el('span', 'best', 'NEW PERSONAL BEST'));
-  var bar = el('div', 'bar');
-  [['pp', 'var(--blue)'], ['fp', 'var(--green)'], ['sp', 'var(--orange)']].forEach(function (p) {
-    if (num(p[0]) > 0) { var s = el('span'); s.style.flexGrow = num(p[0]); s.style.background = p[1]; bar.append(s); }
-  });
-  if (!bar.children.length) { var s = el('span'); s.style.flexGrow = 1; s.style.background = '#1B2347'; bar.append(s); }
-  card.append(bar);
-  var stats = el('div', 'stats');
-  [['CADENCE', q.get('c') ? num('c') + ' rpm' : '—'], ['OUTPUT', q.get('w') ? num('w') + ' W' : '—'], ['WORK', num('k') + ' kJ']].forEach(function (s) {
-    var d = el('div'); d.append(el('b', null, s[0]), el('span', null, s[1])); stats.append(d);
-  });
-  card.append(stats);
-  card.append(el('span', 'dare', 'Think you can beat it? Ride ' + playlist + (level ? ' on ' + level : '') + '.'));
+  var theme = { k: 'knight', d: 'daylight' }[txt('th')] || 'night';
+  var T = {
+    night: { sky: ['#05070F', '#101736', '#1C1640'], road: '#16204A', edge: '#4DA3FF', lane: '#3B4A8C', ground: '#0A0F22',
+      bg: '#0F1428', ink: '#FFFFFF', soft: '#C9D3F0', muted: '#9FB0E0', line: '#2A3462', words: ['PULSES', 'FLOWS', 'SURGES'] },
+    knight: { sky: ['#1A0F2E', '#3A1F4F', '#8C4A5C'], road: '#3A2E3A', edge: '#F2C14E', lane: '#6B5466', ground: '#1F1A24',
+      bg: '#1B1424', ink: '#FFF6E0', soft: '#E8D8BC', muted: '#B9A38A', line: '#4A3A4A', words: ['CRESTS', 'GALLOPS', 'GATES'] },
+    daylight: { sky: ['#2E8BE8', '#7CC4FF', '#FFD9A0'], road: '#4A4A58', edge: '#FFFFFF', lane: '#F2F2F2', ground: '#E8C27A',
+      bg: '#10243F', ink: '#FFFFFF', soft: '#D6E6FA', muted: '#9BB6D6', line: '#24406A', words: ['BOOSTS', 'CRUISES', 'TURBOS'] }
+  }[theme];
+  var BLUE = '#4DA3FF', GREEN = '#7CF0B8', ORANGE = '#FF8A3D', YELLOW = '#FFD166', PURPLE = '#B89CFF';
+
+  // A seeded random, so the same ride always draws the same sky.
+  var seed = 7;
+  function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+  /** The scene at the top of the card: the theme's world and six lanes running to the horizon. */
+  function scene(c, w, h) {
+    var hz = h * 0.52;
+    var g = c.createLinearGradient(0, 0, 0, hz);
+    g.addColorStop(0, T.sky[0]); g.addColorStop(0.6, T.sky[1]); g.addColorStop(1, T.sky[2]);
+    c.fillStyle = g; c.fillRect(0, 0, w, hz);
+    if (theme === 'night') {
+      for (var i = 0; i < 90; i++) { c.fillStyle = 'rgba(232,236,248,' + (0.3 + rnd() * 0.7) + ')'; var s = rnd() < 0.15 ? 4 : 2; c.fillRect(rnd() * w, rnd() * hz * 0.85, s, s); }
+      c.fillStyle = '#E8ECF8'; c.beginPath(); c.arc(w * 0.78, hz * 0.32, 46, 0, 7); c.fill();
+      c.fillStyle = T.sky[1]; c.beginPath(); c.arc(w * 0.78 + 20, hz * 0.32 - 12, 42, 0, 7); c.fill();
+      // Skyline with lit windows.
+      var x = 0;
+      while (x < w) {
+        var bw = 40 + rnd() * 70, bh = 50 + rnd() * 150;
+        c.fillStyle = '#0B1026'; c.fillRect(x, hz - bh, bw, bh);
+        for (var wy = hz - bh + 12; wy < hz - 10; wy += 18) for (var wx = x + 8; wx < x + bw - 10; wx += 16)
+          if (rnd() < 0.3) { c.fillStyle = rnd() < 0.5 ? YELLOW : BLUE; c.fillRect(wx, wy, 6, 8); }
+        x += bw + 4;
+      }
+    } else if (theme === 'daylight') {
+      c.fillStyle = '#FFF3C4'; c.beginPath(); c.arc(w * 0.5, hz - 40, 90, 0, 7); c.fill();
+      c.fillStyle = '#FFFFFF';
+      [[0.3, 0.42], [0.62, 0.3]].forEach(function (p) {
+        var cx = w * p[0], cy = hz * p[1];
+        c.beginPath(); c.arc(cx, cy, 30, 0, 7); c.arc(cx + 36, cy - 12, 38, 0, 7); c.arc(cx + 76, cy, 28, 0, 7); c.fill();
+        c.fillRect(cx, cy, 76, 30);
+      });
+      c.fillStyle = '#1F78C8'; c.fillRect(0, hz - 46, w, 46);
+      c.fillStyle = 'rgba(255,255,255,.5)'; for (var i = 0; i < 30; i++) c.fillRect(rnd() * w, hz - 40 + rnd() * 34, 20 + rnd() * 30, 3);
+      // Palms on both sides.
+      [w * 0.14, w * 0.86].forEach(function (px) {
+        c.strokeStyle = '#5A3A22'; c.lineWidth = 9; c.beginPath(); c.moveTo(px, hz + 20); c.quadraticCurveTo(px + 14, hz - 50, px + 4, hz - 95); c.stroke();
+        c.fillStyle = '#1E8C4E';
+        for (var a = 0; a < 6; a++) { c.save(); c.translate(px + 4, hz - 95); c.rotate(a * 1.05); c.beginPath(); c.ellipse(40, 0, 44, 11, 0.3, 0, 7); c.fill(); c.restore(); }
+      });
+    } else {
+      for (var i = 0; i < 50; i++) { c.fillStyle = 'rgba(255,240,220,' + (0.2 + rnd() * 0.6) + ')'; c.fillRect(rnd() * w, rnd() * hz * 0.6, 3, 3); }
+      c.fillStyle = '#FFD9A0'; c.beginPath(); c.arc(w * 0.22, hz * 0.7, 60, 0, 7); c.fill();
+      // A castle on the hill.
+      c.fillStyle = '#2A1838';
+      c.beginPath(); c.moveTo(0, hz); c.quadraticCurveTo(w * 0.6, hz - 120, w, hz - 40); c.lineTo(w, hz); c.fill();
+      var cx = w * 0.7, cy = hz - 40; c.save(); c.translate(cx, cy); c.scale(0.7, 0.7); c.translate(-cx, -cy);
+      c.fillRect(cx - 120, cy - 90, 240, 100);
+      [-140, -40, 60].forEach(function (dx, i) { c.fillRect(cx + dx, cy - (i === 1 ? 190 : 150), 80, i === 1 ? 200 : 160); });
+      for (var bx = cx - 140; bx < cx + 140; bx += 26) { c.fillRect(bx, cy - 168, 14, 18); }
+      c.fillStyle = YELLOW; [[cx - 110, cy - 110], [cx + 90, cy - 110], [cx - 6, cy - 150], [cx - 6, cy - 60]].forEach(function (p) { c.fillRect(p[0], p[1], 12, 18); });
+      c.fillStyle = '#F2C14E'; c.beginPath(); c.moveTo(cx, cy - 250); c.lineTo(cx + 40, cy - 236); c.lineTo(cx, cy - 222); c.fill();
+      c.fillRect(cx - 2, cy - 250, 4, 60);
+      c.restore();
+    }
+    // A soft shade at the top so the LANES name and the date read on any sky.
+    var top = c.createLinearGradient(0, 0, 0, 170);
+    top.addColorStop(0, 'rgba(0,0,0,.35)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = top; c.fillRect(0, 0, w, 170);
+    // Ground and the road: six lanes from a vanishing point.
+    c.fillStyle = T.ground; c.fillRect(0, hz, w, h - hz);
+    if (theme === 'night') {
+      c.strokeStyle = 'rgba(77,163,255,.18)'; c.lineWidth = 2;
+      for (var k = 1; k < 9; k++) { var yy = hz + (h - hz) * Math.pow(k / 9, 2); c.beginPath(); c.moveTo(0, yy); c.lineTo(w, yy); c.stroke(); }
+    }
+    var vx = w / 2, topW = 60, botW = w * 1.25;
+    function xAt(f, y) { var t = (y - hz) / (h - hz); var half = (topW + (botW - topW) * t) / 2; return vx - half + f * half * 2; }
+    c.fillStyle = T.road; c.beginPath(); c.moveTo(xAt(0, hz), hz); c.lineTo(xAt(1, hz), hz); c.lineTo(xAt(1, h), h); c.lineTo(xAt(0, h), h); c.fill();
+    c.lineWidth = 3;
+    for (var l = 1; l < 6; l++) {
+      c.strokeStyle = T.lane; c.globalAlpha = 0.7;
+      for (var d = 0; d < 14; d++) {
+        var a0 = hz + (h - hz) * Math.pow(d / 14, 1.8), a1 = hz + (h - hz) * Math.pow((d + 0.5) / 14, 1.8);
+        c.beginPath(); c.moveTo(xAt(l / 6, a0), a0); c.lineTo(xAt(l / 6, a1), a1); c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
+    c.strokeStyle = T.edge; c.lineWidth = 6; c.shadowColor = T.edge; c.shadowBlur = theme === 'night' ? 18 : 0;
+    [0, 1].forEach(function (f) { c.beginPath(); c.moveTo(xAt(f, hz), hz); c.lineTo(xAt(f, h), h); c.stroke(); });
+    c.shadowBlur = 0;
+    // Moments on the road ahead: a pulse, a flow and a surge.
+    [[2 / 6 + 1 / 12, 0.35, BLUE], [3 / 6 + 1 / 12, 0.6, GREEN], [1 / 6 + 1 / 12, 0.82, ORANGE]].forEach(function (m) {
+      var y = hz + (h - hz) * m[1], s = 10 + 40 * m[1];
+      c.fillStyle = m[2]; c.shadowColor = m[2]; c.shadowBlur = 24;
+      c.beginPath(); c.ellipse(xAt(m[0], y), y, s * 1.4, s * 0.5, 0, 0, 7); c.fill();
+    });
+    c.shadowBlur = 0;
+    // Fade into the card.
+    var f = c.createLinearGradient(0, h * 0.7, 0, h);
+    f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, T.bg);
+    c.fillStyle = f; c.fillRect(0, h * 0.7, w, h * 0.3);
+  }
+
+  function star(c, x, y, r, filled) {
+    c.beginPath();
+    for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); }
+    c.closePath();
+    if (filled) { c.fillStyle = YELLOW; c.fill(); } else { c.strokeStyle = T.line; c.lineWidth = 4; c.stroke(); }
+  }
+
+  function draw(c) {
+    seed = 7;
+    c.fillStyle = T.bg; c.fillRect(0, 0, W, H);
+    var sh = ogMode ? H : 520;
+    scene(c, W, sh);
+    c.textBaseline = 'alphabetic';
+    c.fillStyle = '#FFFFFF'; c.font = '700 40px "Space Grotesk"';
+    c.save(); if ('letterSpacing' in c) c.letterSpacing = '10px'; c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 12;
+    c.fillText('LANES', 64, 96); c.restore();
+    if (ogMode) return;
+
+    var t = txt('t'), date = '';
+    if (/^\d{8}$/.test(t)) date = new Date(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    c.save(); c.textAlign = 'right'; c.font = '600 30px Inter'; c.fillStyle = '#FFFFFF'; c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 10;
+    c.fillText(date, W - 64, 92); c.restore();
+
+    var x = 64, y = 566;
+    var name = txt('n', 'Someone'), playlist = txt('p', 'a LANES ride'), level = txt('d');
+    c.fillStyle = T.soft; c.font = '400 34px Inter';
+    c.fillText(name + ' rode ' + playlist, x, y);
+    c.fillStyle = T.muted; c.font = '400 28px Inter';
+    c.fillText([level, num('m') + ' min', q.get('e') === '0' ? 'ended early' : ''].filter(Boolean).join(' · '), x, y + 44);
+
+    c.fillStyle = T.ink; c.font = '700 168px "Space Grotesk"';
+    var sc = fmt.format(num('s'));
+    c.fillText(sc, x - 6, y + 208);
+    var scW = c.measureText(sc).width;
+    // Stars (only when the link has them) and a personal-best chip, beside the score.
+    var sx = x + scW + 40;
+    if (has('st')) { for (var i = 0; i < 3; i++) star(c, sx + 34 + i * 76, y + 138, 32, i < num('st')); }
+    if (q.get('b') === '1') {
+      c.font = '700 24px Inter'; var bt = 'NEW PERSONAL BEST', bw = c.measureText(bt).width + 40;
+      var bx = sx, by = has('st') ? y + 174 : y + 138;
+      if (bx + bw > W - 64) { bx = x; by = y + 250; }
+      c.fillStyle = GREEN; rr(c, bx, by, bw, 46, 23); c.fill();
+      c.fillStyle = '#070A14'; c.fillText(bt, bx + 20, by + 32);
+    }
+
+    // Points by moment: a bar and a legend.
+    y += 266;
+    var parts = [['pp', BLUE, T.words[0]], ['fp', GREEN, T.words[1]], ['sp', ORANGE, T.words[2]]];
+    var total = parts.reduce(function (a, p) { return a + num(p[0]); }, 0);
+    var bx2 = x, bwTot = W - 128, gap = 10;
+    if (total > 0) {
+      var shown = parts.filter(function (p) { return num(p[0]) > 0; });
+      var avail = bwTot - gap * (shown.length - 1);
+      shown.forEach(function (p) { var w = avail * num(p[0]) / total; c.fillStyle = p[1]; rr(c, bx2, y, w, 18, 9); c.fill(); bx2 += w + gap; });
+    } else { c.fillStyle = T.line; rr(c, x, y, bwTot, 18, 9); c.fill(); }
+    var lx = x;
+    c.font = '600 24px Inter';
+    parts.forEach(function (p) {
+      c.fillStyle = p[1]; c.beginPath(); c.arc(lx + 9, y + 56, 9, 0, 7); c.fill();
+      var label = p[2] + '  ' + fmt.format(num(p[0]));
+      c.fillStyle = T.soft; c.fillText(label, lx + 28, y + 65);
+      lx += c.measureText(label).width + 64;
+    });
+
+    // Stats: two rows of three.
+    y += 128;
+    c.strokeStyle = T.line; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 30); c.lineTo(W - 64, y - 30); c.stroke();
+    var stats = [
+      ['DISTANCE', has('mi') ? num('mi').toFixed(1) : '—', 'mi', null],
+      ['OUTPUT', has('w') ? String(num('w')) : '—', 'W avg', null],
+      ['CADENCE', has('c') ? String(num('c')) : '—', 'rpm', null],
+      ['WORK', fmt.format(num('k')), 'kJ', null],
+      ['HEART RATE', has('h') ? String(num('h')) : '—', has('h') ? 'bpm avg' : '', PURPLE],
+      ['MOMENTS', has('x') ? String(num('x')) : '—', has('x') ? '% hit' : '', null]
+    ];
+    var colW = (W - 128) / 3;
+    stats.forEach(function (s, i) {
+      var cx = x + (i % 3) * colW, cy = y + Math.floor(i / 3) * 132;
+      c.fillStyle = s[3] || T.muted; c.font = '600 24px Inter';
+      c.save(); if ('letterSpacing' in c) c.letterSpacing = '3px'; c.fillText(s[0], cx, cy + 10); c.restore();
+      c.fillStyle = T.ink; c.font = '700 64px "Space Grotesk"';
+      c.fillText(s[1], cx, cy + 84);
+      var vw = c.measureText(s[1]).width;
+      c.fillStyle = T.muted; c.font = '400 26px Inter';
+      if (s[1] !== '—') c.fillText(s[2], cx + vw + 10, cy + 84);
+    });
+
+    // The dare.
+    c.fillStyle = T.soft; c.font = '400 30px Inter';
+    c.fillText('Think you can beat it? Ride ' + playlist + (level ? ' on ' + level : '') + '.', x, H - 56);
+  }
 
   var main = document.getElementById('main');
-  main.textContent = '';
-  main.append(card);
-  var btn = el('button', null, 'Send to friends');
-  btn.addEventListener('click', function () {
-    var data = { title: 'LANES ride', text: document.title, url: location.href };
-    if (navigator.share) navigator.share(data).catch(function () {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(function () { btn.textContent = 'Link copied'; });
+  var canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = ogMode ? 630 : H;
+  if (ogMode) { canvas.height = 630; }
+  var fonts = ['700 40px "Space Grotesk"', '400 30px Inter', '600 24px Inter', '700 24px Inter'];
+  Promise.all(fonts.map(function (f) { return document.fonts.load(f); })).catch(function () {}).then(function () {
+    var c = canvas.getContext('2d');
+    if (ogMode) {
+      // The link preview: the scene, 1200x630.
+      canvas.width = 1200; canvas.height = 630;
+      seed = 7; c.fillStyle = T.bg; c.fillRect(0, 0, 1200, 630); scene(c, 1200, 630);
+      c.fillStyle = '#FFFFFF'; c.font = '700 72px "Space Grotesk"'; c.save(); if ('letterSpacing' in c) c.letterSpacing = '18px';
+      c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 16; c.fillText('LANES', 72, 130); c.restore();
+      main.textContent = ''; canvas.id = 'og'; main.append(canvas); document.body.dataset.ready = '1';
+      return;
+    }
+    draw(c);
+    var name = txt('n', 'Someone'), playlist = txt('p', 'a LANES ride');
+    var text = name + ' scored ' + fmt.format(num('s')) + ' on ' + playlist + (txt('d') ? ' (' + txt('d') + ')' : '') + ' on LANES. Think you can beat it?';
+    document.title = name + ' scored ' + fmt.format(num('s')) + ' on ' + playlist;
+    var url = canvas.toDataURL('image/png');
+    var img = document.createElement('img');
+    img.id = 'card'; img.src = url; img.alt = text;
+    main.textContent = '';
+    main.append(img);
+    var row = document.createElement('div'); row.className = 'row';
+    var send = document.createElement('button'); send.className = 'primary'; send.textContent = 'Send to friends';
+    var save = document.createElement('a'); save.className = 'btn secondary'; save.textContent = 'Save picture';
+    save.href = url; save.download = 'lanes-ride-' + (txt('t') || 'card') + '.png';
+    row.append(send, save); main.append(row);
+    var note = document.createElement('p'); note.className = 'note';
+    note.textContent = 'Sends the card picture with a link to it. You can also press and hold the picture to save or share it.';
+    main.append(note);
+    document.body.dataset.ready = '1';
+    canvas.toBlob(function (blob) {
+      var file = blob && new File([blob], save.download, { type: 'image/png' });
+      send.addEventListener('click', function () {
+        var withFile = { files: [file], text: text + ' ' + location.href };
+        if (file && navigator.canShare && navigator.canShare(withFile)) navigator.share(withFile).catch(function () {});
+        else if (navigator.share) navigator.share({ title: 'LANES ride', text: text, url: location.href }).catch(function () {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + location.href).then(function () { send.textContent = 'Link copied'; });
+      });
+    }, 'image/png');
   });
-  main.append(btn);
-  main.append(el('p', 'note', 'Friends who ride Lanes can race your score on the same level.'));
 })();
 </script>
 </body>
