@@ -196,13 +196,18 @@ button,a.btn{font:700 20px 'Space Grotesk',sans-serif;min-height:60px;padding:0 
     if (q.get('b') === '1') {
       c.font = '700 24px Inter'; var bt = 'NEW PERSONAL BEST', bw = c.measureText(bt).width + 40;
       var bx = sx, by = has('st') ? y + 174 : y + 138;
-      if (bx + bw > W - 64) { bx = x; by = y + 250; }
+      var push = 0;
+      if (bx + bw > W - 64) {
+        // No room after the score: right-align it under the stars, or give it its own line.
+        bx = W - 64 - bw;
+        if (bx < x + scW + 16) { bx = x; by = y + 236; push = 64; }
+      }
       c.fillStyle = GREEN; rr(c, bx, by, bw, 46, 23); c.fill();
       c.fillStyle = '#070A14'; c.fillText(bt, bx + 20, by + 32);
     }
 
     // Points by moment: a bar and a legend.
-    y += 266;
+    y += 266 + (typeof push === 'number' ? push : 0);
     var parts = [['pp', BLUE, T.words[0]], ['fp', GREEN, T.words[1]], ['sp', ORANGE, T.words[2]]];
     var total = parts.reduce(function (a, p) { return a + num(p[0]); }, 0);
     var bx2 = x, bwTot = W - 128, gap = 10;
@@ -279,13 +284,15 @@ button,a.btn{font:700 20px 'Space Grotesk',sans-serif;min-height:60px;padding:0 
     save.href = url; save.download = 'lanes-ride-' + (txt('t') || 'card') + '.png';
     row.append(send, save); main.append(row);
     var note = document.createElement('p'); note.className = 'note';
-    note.textContent = 'Sends the card picture with a link to it. You can also press and hold the picture to save or share it.';
+    note.textContent = 'Sends just the card picture. You can also press and hold the picture to save or share it.';
     main.append(note);
     document.body.dataset.ready = '1';
     canvas.toBlob(function (blob) {
       var file = blob && new File([blob], save.download, { type: 'image/png' });
       send.addEventListener('click', function () {
-        var withFile = { files: [file], text: text + ' ' + location.href };
+        // Just the picture: it already has the score and the dare, and text or a link
+        // would each arrive as another bubble in Messages.
+        var withFile = { files: [file] };
         if (file && navigator.canShare && navigator.canShare(withFile)) navigator.share(withFile).catch(function () {});
         else if (navigator.share) navigator.share({ title: 'LANES ride', text: text, url: location.href }).catch(function () {});
         else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + location.href).then(function () { send.textContent = 'Link copied'; });
